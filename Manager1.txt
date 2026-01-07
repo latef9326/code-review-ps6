@@ -1,80 +1,100 @@
-// The Manager1 class implements the following requirements:
-// 1/ The system should validate the patient's age using defined limits and stop processing if the age is outside of the valid range. 
-// 2/ The system should classify the patient's blood pressure (BP) reading as high risk (systolic BP > 150 and diastolic BP > 95), medium risk (systolic BP > 130), or normal. 
-// 3/ The system should output the result for further processing.
-
-
 import java.io.FileWriter;
-import java.io.*;
-import java.util.*;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Manager1 {
 
     private static List<String> logs = new ArrayList<>();
-
+    
     private static final int MIN_AGE = 0;
     private static final int MAX_AGE = 130;
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/hospital";
-    private static final String REPORT_FILE = "report.txt";
+    private static final int ADULT_THRESHOLD = 18;
+    private static final int BP_SYS_HIGH_RISK = 150;
+    private static final int BP_DIA_HIGH_RISK = 95;
+    private static final int BP_SYS_MEDIUM_RISK = 130;
 
+    private boolean isAgeValid(int age) {
+        return age >= MIN_AGE && age <= MAX_AGE;
+    }
 
     public void process(Patient1 p) {
-
-        if (p.a < MIN_AGE || p.a > MAX_AGE) {
+        if (!isAgeValid(p.getAge())) {
             System.out.println("Invalid age!");
-            logs.add("Invalid patient: " + p.n);
+            logs.add("Invalid patient: " + p.getName());
             return;
         }
 
-        if (p.a < MIN_AGE) {
+        if (p.getAge() < ADULT_THRESHOLD) {
             System.out.println("Patient is a minor.");
         } else {
             System.out.println("Patient is an adult.");
         }
 
-        logs.add("Processed patient " + p.n);
-
+        logs.add("Processed patient " + p.getName());
     }
 
-    public int process2(
-            Patient1 p,
-            int bpSys,
-            int bpDia,
-            boolean printResult
-    ) {
-        int result = 0;
+    private int classifyBloodPressure(int systolicBP, int diastolicBP) {
+        if (systolicBP > BP_SYS_HIGH_RISK && diastolicBP > BP_DIA_HIGH_RISK) {
+            return 2; // High risk
+        } else if (systolicBP > BP_SYS_MEDIUM_RISK) {
+            return 1; // Medium risk
+        }
+        return 0; // Normal
+    }
 
-        if (p.a < 0 || p.a > 150) {
-            logs.add("Invalid patient age: " + p.a);
+    public int process2(Patient1 p, int bpSys, int bpDia, boolean printResult) {
+        if (!isAgeValid(p.getAge())) {
+            logs.add("Invalid patient age: " + p.getAge());
             return -1;
         }
 
-        if (bpSys > 150 || bpDia > 95) {
-            result = 2;
-        } else if (bpSys > 130) {
-            result = 1;
-        } else {
-            result = 0;
-        }
+        int result = classifyBloodPressure(bpSys, bpDia);
 
         if (printResult) {
-            System.out.println("Patient " + p.n + ": score=" + result);
+            System.out.println("Patient " + p.getName() + ": score=" + result);
         }
 
         return result;
     }
 
-
+    public static List<String> getLogs() {
+        return logs;
+    }
 }
 
 class Patient1 {
-    public String n;
-    public int a;
-    public String existing_condition;
+    private String name;
+    private int age;
+    private String existingCondition;
 
     public Patient1(String name, int age, String condition) {
-        this.n = name;
-        this.a = age;
-        this.existing_condition = condition;
+        this.name = name;
+        this.age = age;
+        this.existingCondition = condition;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public int getAge() {
+        return age;
+    }
+
+    public void setAge(int age) {
+        this.age = age;
+    }
+
+    public String getExistingCondition() {
+        return existingCondition;
+    }
+
+    public void setExistingCondition(String existingCondition) {
+        this.existingCondition = existingCondition;
     }
 }

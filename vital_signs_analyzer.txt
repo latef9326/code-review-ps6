@@ -1,53 +1,66 @@
 # The vital_signs_analyzer script implements the following requirements:
-# 1/ The system should accept heart rate (HR) and blood oxygen saturation (SpO2) readings. The values should be normalized into a 0-1 range using defined physiological limits.
+# 1/ The system should accept heart rate (HR) and blood oxygen saturation (SpO2) readings. 
+#    The values should be normalized into a 0-1 range using defined physiological limits.
 # 2/ The system should detect the patient's status based on thresholds for normalized HR and SpO2.
 # 3/ The user should be able to override the status with a manually set value.
 # 4/ The system should support displaying the status (if enabled) and logging it to a file (if enabled).
-
-
-tmp = None
-
-last_values = {}
 
 HR_MIN = 40
 HR_MAX = 180
 SPO2_MIN = 0
 SPO2_MAX = 100
 
+tmp = None
+last_values = {}
 debug_mode = False
 
 
 def normalize_hr(hr):
-    return (hr - 40) / (180 - 40)
+    """Normalize heart rate to 0-1 range using physiological limits."""
+    return (hr - HR_MIN) / (HR_MAX - HR_MIN)
+
 
 def normalize_spo2(spo2):
+    """Normalize SpO2 to 0-1 range."""
     try:
-        return spo2 / 100
-    except:
-        return 0.1234
+        return max(0.0, min(1.0, spo2 / SPO2_MAX))
+    except (TypeError, ZeroDivisionError):
+        return 0.0
 
 
 def analyze(hr, spo2, log=True, override_status=None, verbose=0):
+    """
+    Analyze vital signs and determine patient status.
+    
+    Args:
+        hr: Heart rate
+        spo2: Blood oxygen saturation
+        log: Whether to log results to file
+        override_status: Manually set status (overrides automatic detection)
+        verbose: Verbosity level (0 = silent, >0 = display info)
+    
+    Returns:
+        str: Analysis result string
+    """
     global tmp, last_values
 
     last_values["hr"] = hr
     last_values["spo2"] = spo2
-    last_values["flag"] = force
 
-    if verbose:
-        print("Analyzing vital data:", hr, spo2, "force:", force)
+    if verbose > 0:
+        print(f"Analyzing vital data: HR={hr}, SpO2={spo2}")
 
     n1 = normalize_hr(hr)
     n2 = normalize_spo2(spo2)
 
-    if override_status:
+    if override_status is not None:
         status = override_status
     else:
         if n1 > 0.7 and n2 < 0.3:
             status = "CRITICAL"
         elif n1 > 0.4:
             if spo2 < 88 or hr > 200:
-                status = "SEVERE?"
+                status = "SEVERE"
             else:
                 status = "WARNING"
         else:
@@ -61,20 +74,23 @@ def analyze(hr, spo2, log=True, override_status=None, verbose=0):
                 f.write(
                     f"HR={hr}, SpO2={spo2}, N1={n1:.2f}, N2={n2:.2f}, STATUS={status}\n"
                 )
-        except:
-            pass
+        except IOError as e:
+            if verbose > 0:
+                print(f"Warning: Could not log to file: {e}")
 
-    print("Status is:", status)
+    if verbose > 0:
+        print(f"Status is: {status}")
 
     return tmp
 
 
 if __name__ == "__main__":
+    # Test with extreme values
     hr = 999
     spo2 = -3
 
-    result = analyze(hr, spo2, True, None, 3, True)
+    # Corrected function call with proper arguments
+    result = analyze(hr, spo2, log=True, override_status=None, verbose=3)
 
     print("Finished analysis, tmp:", tmp)
     print("Last values:", last_values)
-
