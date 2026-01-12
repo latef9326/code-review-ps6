@@ -1,0 +1,45 @@
+def calcMed(weight_kg, age_years, drug_code, urgent=False):
+    """
+    Calculates medication dose based on weight.
+    
+    PARAMS:
+        weight_kg: float - patient body mass in kg
+        age_years: int - patient age in years
+        drug_code: str - code of drug: "DRUG_A", "DRUG_B", or "DRUG_C"
+        urgent: bool - optional flag for EMERGENCY USE ONLY dose (increases dose by 20%)
+    
+    Returns: dose in mg
+    
+    Raises:
+        ValueError: if weight_kg is not positive, age_years is negative, 
+                   or drug_code is unknown
+    
+    Notes:
+    - THIS FUNCTION DOES NOT CHECK FOR ALLERGIES!!!
+    - Based on hospital guidelines 2021 (TODO: update to 2025)
+    """
+
+    if weight_kg <= 0:
+        raise ValueError("weight_kg must be positive")
+
+    if age_years < 0:
+        raise ValueError("age_years cannot be negative")
+
+    drug_per_kg = {
+        "DRUG_A": 2.0,   # fictional mg/kg
+        "DRUG_B": 0.5,   # fictional mg/kg
+        "DRUG_C": 1.2    # fictional mg/kg
+    }
+
+    if drug_code not in drug_per_kg:
+        raise ValueError(f"Unknown drug_code: {drug_code}")
+
+    base_dose = weight_kg * drug_per_kg[drug_code]
+
+    if age_years < 12:
+        base_dose *= 0.8
+
+    if urgent:
+        base_dose *= 1.2
+
+    return round(base_dose, 2)
